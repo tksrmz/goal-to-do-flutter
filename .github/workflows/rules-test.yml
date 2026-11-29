@@ -1,0 +1,65 @@
+name: Firestore Rules Test
+
+# Firestore のセキュリティルール（firestore.rules）のテスト（rules_test/）を
+# Firestore Emulator 上で走らせる。
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'rules_test/**'
+      # ツールのバージョン（Firebase CLI・Java・Node）
+      - 'mise.toml'
+      # この CI 自体
+      - '.github/workflows/rules-test.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: rules-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Firestore Emulator は Java 21 以上、テストは Node 24.12 以上が要る。
+      # Firebase CLI は mise で入れない（下の Resolve firebase-tools version を参照）
+      MISE_ENABLE_TOOLS: java,node
+    steps:
+      - uses: actions/checkout@v7
+
+      # バージョンは mise.toml が正。入れるツールはジョブの MISE_ENABLE_TOOLS で絞る
+      - uses: jdx/mise-action@v5
+        with:
+          cache_key_prefix: mise-v1-java-node
+
+      # Firebase CLI が初回に取得する Emulator の jar。CLI のバージョンごとに取り直す
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('mise.toml') }}
+
+      - name: Install dependencies
+        run: npm --prefix rules_test ci
+
+      # mise の Firebase CLI はスタンドアロン版で、emulators:exec の中で自前の Node 20 を
+      # PATH の先頭に置く。CI では mise-action がツールを有効にしてあるので mise exec -- を
+      # 付けても PATH が直らず、テストが Node 20 で動いてしまう。そこで mise.toml と同じ
+      # バージョンの npm 版 firebase-tools を mise の Node で動かす
+      - name: Resolve firebase-tools version
+        id: firebase-tools
+        run: |
+          version=$(sed -nE 's/^firebase[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' mise.toml)
+          if [ -z "$version" ]; then
+            echo "::error::mise.toml に firebase のバージョンが無い"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # プロジェクト ID を demo- で始めると、実際のプロジェクトには接続しない
+      - name: Test security rules
+        run: npx --yes "firebase-tools@${{ steps.firebase-tools.outputs.version }}" emulators:exec --only firestore --project demo-goal-to-do "npm --prefix rules_test test"

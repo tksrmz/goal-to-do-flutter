@@ -1,6 +1,25 @@
 version: 2
 
 updates:
+  # GitHub Actions（.github/workflows/）のバージョン追従
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    commit-message:
+      prefix: "ci"
+    groups:
+      # minor/patch はまとめて1PR。major はグループに入らず個別PRになる
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   # Flutter / Dart パッケージのバージョン追従
   - package-ecosystem: "pub"
     directory: "/"
