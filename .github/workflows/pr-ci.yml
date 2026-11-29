@@ -1,0 +1,60 @@
+name: PR CI
+
+# アプリ本体（Flutter Web）の検査。CLAUDE.md の「変更後は dart format・dart analyze・
+# flutter test・flutter build web が通ることを確認する」を PR ごとに確かめる。
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      # ツールのバージョン（Flutter）
+      - 'mise.toml'
+      # この CI 自体
+      - '.github/workflows/pr-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      MISE_ENABLE_TOOLS: flutter
+    steps:
+      - uses: actions/checkout@v7
+
+      # バージョンは mise.toml が正。入れるツールはジョブの MISE_ENABLE_TOOLS で絞る
+      - uses: jdx/mise-action@v5
+        with:
+          cache_key_prefix: mise-v1-${{ env.MISE_ENABLE_TOOLS }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # pub get の後: dart format は .dart_tool/package_config.json の言語バージョンで
+      # スタイルを決めるため、これが無いとローカルと判定がずれる。
+      # build_runner の前: 生成ファイル（コミットしない）を対象に含めない
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Generate code
+        run: dart run build_runner build
+
+      - name: Analyze
+        run: dart analyze
+
+      - name: Test
+        run: flutter test --no-pub
+
+      - name: Build web
+        run: flutter build web --no-pub

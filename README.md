@@ -73,6 +73,17 @@ flutter test                   # テスト
 flutter build web              # リリースビルド（出力先: build/web）
 ```
 
+## CI（GitHub Actions）
+
+main への PR で、変更したファイルに応じて次のワークフローが走る（どちらも手動実行もできる）。ツールのバージョンは [jdx/mise-action](https://github.com/jdx/mise-action) で [mise.toml](mise.toml) から入れる。
+
+| ワークフロー | 対象の変更 | 内容 |
+|------------|-----------|------|
+| [PR CI](.github/workflows/pr-ci.yml) | `lib/`・`test/`・`web/`・`pubspec.*`・`analysis_options.yaml`・`mise.toml` | `dart format` の確認、コード生成、`dart analyze`、`flutter test`、`flutter build web` |
+| [Firestore Rules Test](.github/workflows/rules-test.yml) | `firestore.rules`・`firebase.json`・`rules_test/`・`mise.toml` | Firestore Emulator 上でセキュリティルールのテスト |
+
+依存の更新は Dependabot が PR を出す（[.github/dependabot.yml](.github/dependabot.yml)。GitHub Actions と pub は毎週月曜、rules_test の npm は毎週火曜）。
+
 ## ライセンス
 
 Copyright (c) 2026 tksrmz. All rights reserved.
