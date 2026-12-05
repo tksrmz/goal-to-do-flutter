@@ -2,7 +2,7 @@
 
 ## ドキュメント
 
-- 要件: `docs/spec/REQ-001.md`、設計: `docs/design/DES-001.md`、環境（Firebase プロジェクト）の構成と今後の計画: `docs/environments.md`
+- 要件: `docs/spec/REQ-001.md`、設計: `docs/design/DES-001.md`（Claude から使う MCP サーバーは `docs/design/DES-002.md`）、環境（Firebase プロジェクト）の構成と今後の計画: `docs/environments.md`
 - 決定済みの要件・設計を変える場合は、ユーザーに確認したうえで、該当するドキュメントも更新すること
 
 ## 開発環境の注意点（Windows）
