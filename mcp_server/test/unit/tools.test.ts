@@ -43,6 +43,23 @@ describe('API キー', () => {
     }
   });
 
+  test('不正なリクエストのパスでもサーバーが落ちない', async () => {
+    const { connect } = await import('node:net');
+    const status = await new Promise<string>((resolve, reject) => {
+      const socket = connect(Number(server.url.port), server.url.hostname, () =>
+        socket.write('GET //[ HTTP/1.1\r\nHost: x\r\n\r\n'),
+      );
+      socket.on('data', (d) => {
+        resolve(d.toString().split('\r\n')[0] ?? '');
+        socket.end();
+      });
+      socket.on('error', reject);
+    });
+    assert.match(status, / 404 /);
+    const res = await fetch(server.url, { method: 'POST' });
+    assert.equal(res.status, 401);
+  });
+
   test('/mcp 以外は 404', async () => {
     const res = await fetch(new URL('/', server.url), {
       headers: { authorization: `Bearer ${testApiKey}` },

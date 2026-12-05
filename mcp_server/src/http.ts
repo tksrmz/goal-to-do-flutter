@@ -31,7 +31,8 @@ export function apiKeyOf(req: IncomingMessage): string | undefined {
 export function createApp(apiKey: string, deps: ToolDeps): Server {
   const mcp = toNodeHandler(createMcpHandler(() => createServer(deps)));
   return createHttpServer((req, res) => {
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    // URL として解釈すると、`//[` のような不正な値で例外になりプロセスが落ちるので、文字列で比べる
+    const path = (req.url ?? '/').split('?')[0];
     if (path !== mcpPath) {
       res.writeHead(404).end();
       return;
