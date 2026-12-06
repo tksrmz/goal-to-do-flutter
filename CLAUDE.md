@@ -23,7 +23,7 @@
 - `firestore.rules` を変えたら、ルールのテストも通ることを確認する（`firebase emulators:exec --only firestore --project demo-goal-to-do "mise exec -- npm --prefix rules_test test"`。README を参照）
 - `mcp_server/`（Claude から使う MCP サーバー）を変えたら、`npm --prefix mcp_server run typecheck`・`npm --prefix mcp_server test` と Emulator での結合テストが通ることを確認する（`mcp_server/README.md` を参照）。操作ルール（`lib/domain/operations.dart` など）を変えたら、移植した `mcp_server/src/domain/` も合わせて変える
 - Material は `package:material_ui/material_ui.dart` から使う（Flutter 3.47 で SDK から分離された）
-- 依存の更新は Dependabot が PR を出す（`.github/dependabot.yml`。GitHub Actions と pub は毎週月曜、rules_test と mcp_server の npm は毎週火曜）。Dependabot は `mise.toml` を更新できないので、Flutter・Firebase CLI・Java・Node のバージョンは手動で上げる
+- 依存の更新は Dependabot が PR を出す（`.github/dependabot.yml`。GitHub Actions と pub は毎週月曜、rules_test と mcp_server の npm は毎週火曜）。Dependabot は `mise.toml` を更新できないので、Flutter・Firebase CLI・Java・Node のバージョンは手動で上げる。Dependabot は最新の Flutter で `pubspec.lock` を作るため、mise.toml の Flutter が古いと PR CI の `pubspec.lock` の確認で失敗する
 
 ## 動作検証
 

@@ -41,6 +41,15 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Flutter SDK が固定する依存（test_api など）は SDK のバージョンで決まる。Dependabot は
+      # 最新の Flutter で pubspec.lock を作るので、mise.toml の Flutter が古いとここで差分が出る
+      - name: Check pubspec.lock is up to date
+        run: |
+          if ! git diff --exit-code pubspec.lock; then
+            echo "::error::pubspec.lock が mise.toml の Flutter で作ったものと違う。mise.toml の Flutter を上げるか、pub get した pubspec.lock をコミットする"
+            exit 1
+          fi
+
       # pub get の後: dart format は .dart_tool/package_config.json の言語バージョンで
       # スタイルを決めるため、これが無いとローカルと判定がずれる。
       # build_runner の前: 生成ファイル（コミットしない）を対象に含めない
