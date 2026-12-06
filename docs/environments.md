@@ -23,7 +23,7 @@
 | 認証プロバイダ | メールアドレス＋パスワードが有効 | [firebase.json](../firebase.json) の `auth`（`firebase deploy --only auth`） |
 | ユーザーによるアカウント作成 | 無効（NFR-003）。`accounts:signUp` が `ADMIN_ONLY_OPERATION` で拒否されることを確認済み | コンソール（Authentication > Settings > User actions） |
 | ログイン確認用のアカウント | 作成済み | コンソール（Authentication > Users） |
-| Hosting | デプロイ済み（2026-11-08、`feat/mvp` の `e690fe6`）。<https://goal-to-do-dev.web.app> | `firebase deploy --only hosting` |
+| Hosting | デプロイ済み（2026-12-06、`main` の `c247aeb`）。<https://goal-to-do-dev.web.app> | `firebase deploy --only hosting` |
 | プラン | Identity Platform へのアップグレードなし（`subtype: FIREBASE_AUTH`） | - |
 | MCP サーバー（Claude から使う） | 未デプロイ。Blaze プランへの切り替えが必要（[DES-002](design/DES-002.md)） | [mcp_server/README.md](../mcp_server/README.md)（Cloud Run の `goal-to-do-mcp`） |
 
