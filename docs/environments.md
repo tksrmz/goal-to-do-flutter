@@ -1,6 +1,6 @@
 # 環境構成（Firebase）
 
-- 最終更新: 2026-11-08
+- 最終更新: 2026-12-06
 
 開発用と本番用で Firebase プロジェクトを分ける。各プロジェクトの現状と、本番用を作るときの手順をまとめる。コマンドの使い方は [README](../README.md) を参照。
 
@@ -25,6 +25,7 @@
 | ログイン確認用のアカウント | 作成済み | コンソール（Authentication > Users） |
 | Hosting | デプロイ済み（2026-11-08、`feat/mvp` の `e690fe6`）。<https://goal-to-do-dev.web.app> | `firebase deploy --only hosting` |
 | プラン | Identity Platform へのアップグレードなし（`subtype: FIREBASE_AUTH`） | - |
+| MCP サーバー（Claude から使う） | 未デプロイ。Blaze プランへの切り替えが必要（[DES-002](design/DES-002.md)） | [mcp_server/README.md](../mcp_server/README.md)（Cloud Run の `goal-to-do-mcp`） |
 
 ## 3. 本番用（goal-to-do-prod）を作るときの手順
 

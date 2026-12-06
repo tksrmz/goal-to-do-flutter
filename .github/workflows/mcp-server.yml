@@ -1,0 +1,76 @@
+name: MCP Server
+
+# Claude から使う MCP サーバー（mcp_server/、docs/design/DES-002.md）の検査。
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mcp_server/**'
+      # 結合テストはセキュリティルールに対して走らせる
+      - 'firestore.rules'
+      - 'firebase.json'
+      # ツールのバージョン（Firebase CLI・Java・Node）
+      - 'mise.toml'
+      # この CI 自体
+      - '.github/workflows/mcp-server.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mcp-server-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Firestore Emulator は Java 21 以上が要る。Firebase CLI は npm 版を使う（rules-test.yml と同じ理由）
+      MISE_ENABLE_TOOLS: java,node
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          cache_key_prefix: mise-v1-java-node
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('mise.toml') }}
+
+      - name: Install dependencies
+        run: npm --prefix mcp_server ci
+
+      - name: Type check
+        run: npm --prefix mcp_server run typecheck
+
+      - name: Unit test
+        run: npm --prefix mcp_server test
+
+      - name: Resolve firebase-tools version
+        id: firebase-tools
+        run: |
+          version=$(sed -nE 's/^firebase[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' mise.toml)
+          if [ -z "$version" ]; then
+            echo "::error::mise.toml に firebase のバージョンが無い"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # プロジェクト ID を demo- で始めると、実際のプロジェクトには接続しない
+      - name: Emulator test
+        run: npx --yes "firebase-tools@${{ steps.firebase-tools.outputs.version }}" emulators:exec --only auth,firestore --project demo-goal-to-do "npm --prefix mcp_server run test:emulator"
+
+      # Dockerfile の Node のバージョンが mise.toml とずれていないか
+      - name: Check Node version in Dockerfile
+        run: |
+          node_version=$(sed -nE 's/^node[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' mise.toml)
+          grep -q "^FROM node:${node_version}-slim$" mcp_server/Dockerfile || {
+            echo "::error::mcp_server/Dockerfile の Node を mise.toml と同じ ${node_version} にする"
+            exit 1
+          }
+
+      - name: Build container
+        run: docker build mcp_server

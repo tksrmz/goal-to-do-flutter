@@ -50,6 +50,9 @@ app.*.map.json
 # Firebase
 .firebase/
 
+# MCP サーバー（mcp_server/）の API キー。コネクタに登録したら消す
+mcp-api-key.txt
+
 # Firestore のセキュリティルールのテスト（rules_test/）
 node_modules/
 firestore-debug.log

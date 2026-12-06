@@ -59,6 +59,10 @@ flutter build web && firebase deploy --only hosting --project dev
 
 - スタンドアロン版の Firebase CLI は、展開したモジュールを `~/.cache/firebase/tools` に置き、バージョンをまたいで共有する。別のバージョンの CLI（他のプロジェクトの `firebase mcp` など）が動いていると展開し直せず、`firebase-tools setup failed.` になる。その場合は、同じバージョンの npm 版を mise の Node で使う（`mise exec -- npx firebase-tools@<mise.toml のバージョン> deploy ...`）
 
+## Claude から使う（MCP サーバー）
+
+Claude との会話から目的・目標・タスクを読み書きするための MCP サーバーを [mcp_server/](mcp_server/) に置いている。開発・デプロイ・Claude への登録の手順は [mcp_server/README.md](mcp_server/README.md)、設計は [DES-002](docs/design/DES-002.md) を参照。
+
 ## よく使うコマンド
 
 ```sh
@@ -75,14 +79,15 @@ flutter build web              # リリースビルド（出力先: build/web）
 
 ## CI（GitHub Actions）
 
-main への PR で、変更したファイルに応じて次のワークフローが走る（どちらも手動実行もできる）。ツールのバージョンは [jdx/mise-action](https://github.com/jdx/mise-action) で [mise.toml](mise.toml) から入れる。
+main への PR で、変更したファイルに応じて次のワークフローが走る（どれも手動実行もできる）。ツールのバージョンは [jdx/mise-action](https://github.com/jdx/mise-action) で [mise.toml](mise.toml) から入れる。
 
 | ワークフロー | 対象の変更 | 内容 |
 |------------|-----------|------|
 | [PR CI](.github/workflows/pr-ci.yml) | `lib/`・`test/`・`web/`・`pubspec.*`・`analysis_options.yaml`・`mise.toml` | `dart format` の確認、コード生成、`dart analyze`、`flutter test`、`flutter build web` |
 | [Firestore Rules Test](.github/workflows/rules-test.yml) | `firestore.rules`・`firebase.json`・`rules_test/`・`mise.toml` | Firestore Emulator 上でセキュリティルールのテスト |
+| [MCP Server](.github/workflows/mcp-server.yml) | `mcp_server/`・`firestore.rules`・`firebase.json`・`mise.toml` | MCP サーバーの型チェック、単体テスト、Emulator での結合テスト、コンテナのビルド |
 
-依存の更新は Dependabot が PR を出す（[.github/dependabot.yml](.github/dependabot.yml)。GitHub Actions と pub は毎週月曜、rules_test の npm は毎週火曜）。
+依存の更新は Dependabot が PR を出す（[.github/dependabot.yml](.github/dependabot.yml)。GitHub Actions と pub は毎週月曜、rules_test と mcp_server の npm は毎週火曜）。
 
 ## ライセンス
 
