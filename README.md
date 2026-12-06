@@ -83,11 +83,11 @@ main への PR で、変更したファイルに応じて次のワークフロ�
 
 | ワークフロー | 対象の変更 | 内容 |
 |------------|-----------|------|
-| [PR CI](.github/workflows/pr-ci.yml) | `lib/`・`test/`・`web/`・`pubspec.*`・`analysis_options.yaml`・`mise.toml` | `dart format` の確認、コード生成、`dart analyze`、`flutter test`、`flutter build web` |
+| [PR CI](.github/workflows/pr-ci.yml) | `lib/`・`test/`・`web/`・`pubspec.*`・`analysis_options.yaml`・`mise.toml` | `pubspec.lock` が mise.toml の Flutter で作ったものと一致するかの確認、`dart format` の確認、コード生成、`dart analyze`、`flutter test`、`flutter build web` |
 | [Firestore Rules Test](.github/workflows/rules-test.yml) | `firestore.rules`・`firebase.json`・`rules_test/`・`mise.toml` | Firestore Emulator 上でセキュリティルールのテスト |
 | [MCP Server](.github/workflows/mcp-server.yml) | `mcp_server/`・`firestore.rules`・`firebase.json`・`mise.toml` | MCP サーバーの型チェック、単体テスト、Emulator での結合テスト、コンテナのビルド |
 
-依存の更新は Dependabot が PR を出す（[.github/dependabot.yml](.github/dependabot.yml)。GitHub Actions と pub は毎週月曜、rules_test と mcp_server の npm は毎週火曜）。
+依存の更新は Dependabot が PR を出す（[.github/dependabot.yml](.github/dependabot.yml)。GitHub Actions と pub は毎週月曜、rules_test と mcp_server の npm は毎週火曜）。Dependabot は最新の Flutter で `pubspec.lock` を作るので、mise.toml の Flutter が古いと PR CI の `pubspec.lock` の確認で失敗する。その場合は mise.toml の Flutter を上げる。
 
 ## ライセンス
 
