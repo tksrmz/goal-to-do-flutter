@@ -3,7 +3,7 @@
 Claude（claude.ai の Web・スマホ・デスクトップ・プロジェクト）から Goal to Do の目的・目標・タスクを読み書きするための、リモート MCP サーバー。設計は [DES-002](../docs/design/DES-002.md) を参照。
 
 - Cloud Run（`goal-to-do-dev`）で動かし、claude.ai のカスタムコネクタとして登録する
-- Claude からは API キー（`Authorization: Bearer <キー>`）で呼ぶ
+- Claude からは API キー（`X-API-Key: <キー>` ヘッダー）で呼ぶ。`Authorization` ヘッダーは使えない（Cloud Run の前段が Google のトークンとして検証し、コンテナに届く前に 401 を返すため）
 - サーバーはカスタムトークンで利用者としてログインし、セキュリティルールが効く形で Firestore を読み書きする
 - 操作ルールは `lib/domain/` の移植（`src/domain/`）。ルールを変えるときは両方を変える
 
@@ -83,14 +83,14 @@ gcloud run deploy goal-to-do-mcp --source mcp_server --region "$REGION" --projec
 
 - 初回は Artifact Registry のリポジトリ（`cloud-run-source-deploy`）を作るか聞かれるので、`Y` で答える
 - `--allow-unauthenticated` は、claude.ai から呼べるようにするため。API キーがなければサーバーが `401` を返す
-- 終わると URL（`https://goal-to-do-mcp-….run.app`）が表示される。キーなしで呼んで `401` になれば動いている: `curl -i -X POST <URL>/mcp`
+- 終わると URL（`https://goal-to-do-mcp-….run.app`）が表示される。キーなしで呼んで `401`（本文が `{"error":"invalid_api_key"}`）になれば動いている: `curl -i -X POST <URL>/mcp`
 - 2回目以降は同じコマンドでよい（環境変数とシークレットは前回の値が残る）
 
 ## Claude への登録
 
 1. claude.ai の「設定 > コネクタ」で「カスタムコネクタを追加」を選ぶ
 2. 名前に `Goal to Do`、URL に `<デプロイで表示された URL>/mcp` を入れる
-3. 認証（サインイン）の方法で **API キー** を選び、`mcp-api-key.txt` の中身を貼り、送り方を `Authorization`（Bearer）にする。API キーの選択肢がなければ「詳細設定」の「リクエストヘッダー」に、名前 `authorization`、値 `Bearer <キー>` で追加する
+3. 認証（サインイン）の方法で **API キー** を選び、`mcp-api-key.txt` の中身を貼り、送り方（ヘッダー名）を `x-api-key` にする。API キーの選択肢がなければ「詳細設定」の「リクエストヘッダー」に、名前 `x-api-key`、値にキーをそのまま入れて追加する。`authorization` は選ばない（Cloud Run の前段で 401 になる）
 4. 追加したら `mcp-api-key.txt` を消す（キーは Secret Manager と claude.ai に残る）
 5. 会話で「今日のタスクを見せて」などと頼み、ツールが呼ばれることを確かめる。スマホのアプリとプロジェクトにも、同じアカウントで追加したコネクタが出る
 
