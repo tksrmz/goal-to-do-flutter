@@ -1,0 +1,89 @@
+name: Deploy Dev
+
+# main に入った変更を開発用の Firebase プロジェクト（goal-to-do-dev）へデプロイする。
+# Flutter Web を Hosting へ、セキュリティルールとインデックスを Firestore へ出す。
+# GCP へは Workload Identity Federation で認証する（鍵ファイルは使わない）。
+# GCP 側の準備は docs/environments.md の「4. 開発用への自動デプロイ」を参照。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'firebase.json'
+      - '.firebaserc'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      # ツールのバージョン（Flutter・Firebase CLI・Node）
+      - 'mise.toml'
+      # この CI 自体
+      - '.github/workflows/deploy-dev.yml'
+  workflow_dispatch:
+
+# デプロイは途中で止めず、後から来たものを順に待たせる
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Workload Identity Federation で GitHub の OIDC トークンを取るため
+  id-token: write
+
+env:
+  FIREBASE_PROJECT: goal-to-do-dev
+  # 秘密情報ではない（どのリポジトリ・ブランチから使えるかは GCP 側の条件で絞っている）
+  WORKLOAD_IDENTITY_PROVIDER: projects/540815118968/locations/global/workloadIdentityPools/github/providers/goal-to-do-flutter
+  SERVICE_ACCOUNT: github-deploy@goal-to-do-dev.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: https://goal-to-do-dev.web.app
+    env:
+      MISE_ENABLE_TOOLS: flutter,node
+    steps:
+      - uses: actions/checkout@v7
+
+      # バージョンは mise.toml が正。PR CI と同じ Flutter でビルドする
+      - uses: jdx/mise-action@v5
+        with:
+          cache_key_prefix: mise-v1-flutter-node
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build
+
+      - name: Build web
+        run: flutter build web --no-pub
+
+      # Firebase CLI は rules-test.yml と同じく、mise.toml と同じバージョンの npm 版を使う
+      - name: Resolve firebase-tools version
+        id: firebase-tools
+        run: |
+          version=$(sed -nE 's/^firebase[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' mise.toml)
+          if [ -z "$version" ]; then
+            echo "::error::mise.toml に firebase のバージョンが無い"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # 認証情報のファイル（鍵ではなく、OIDC トークンを交換するための設定）を作り、
+      # GOOGLE_APPLICATION_CREDENTIALS で Firebase CLI に渡す
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+
+      # 認証プロバイダ（firebase.json の auth）は変更が少なく権限も広いので、ここでは出さない
+      - name: Deploy to Hosting and Firestore
+        run: >-
+          npx --yes "firebase-tools@${{ steps.firebase-tools.outputs.version }}"
+          deploy --only hosting,firestore --project "$FIREBASE_PROJECT" --non-interactive
+          --message "${GITHUB_SHA::7} (${GITHUB_REF_NAME})"

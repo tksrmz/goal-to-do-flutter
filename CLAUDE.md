@@ -19,6 +19,7 @@
 - コード生成の出力（`*.g.dart`・`*.freezed.dart`）はコミットしない。新しいワークツリーやモデル・プロバイダの変更後は `dart run build_runner build` を実行する
 - 変更後は `dart format`・`dart analyze`・`flutter test`・`flutter build web` が通ることを確認する
 - main への PR では GitHub Actions（`.github/workflows/`）が同じ検査とルールのテストを走らせる。README の「CI」を参照
+- main へのマージで、アプリと Firestore のルール・インデックスが開発用（goal-to-do-dev）へ自動でデプロイされる（`.github/workflows/deploy-dev.yml`、`docs/environments.md` の4章）
 - `firestore.rules` を変えたら、ルールのテストも通ることを確認する（`firebase emulators:exec --only firestore --project demo-goal-to-do "mise exec -- npm --prefix rules_test test"`。README を参照）
 - `mcp_server/`（Claude から使う MCP サーバー）を変えたら、`npm --prefix mcp_server run typecheck`・`npm --prefix mcp_server test` と Emulator での結合テストが通ることを確認する（`mcp_server/README.md` を参照）。操作ルール（`lib/domain/operations.dart` など）を変えたら、移植した `mcp_server/src/domain/` も合わせて変える
 - Material は `package:material_ui/material_ui.dart` から使う（Flutter 3.47 で SDK から分離された）
