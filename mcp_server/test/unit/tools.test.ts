@@ -4,7 +4,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import type { Client } from '@modelcontextprotocol/client';
 
 import { ItemTree } from '../../src/domain/tree.ts';
-import { startServer, testApiKey } from '../client.ts';
+import { secondTestApiKey, startServer, testApiKey } from '../client.ts';
 import { goal, purpose, task } from '../fixtures.ts';
 import { MemoryStore } from '../memoryStore.ts';
 
@@ -41,6 +41,18 @@ describe('API キー', () => {
       const res = await fetch(server.url, { method: 'POST', headers });
       assert.equal(res.status, 401);
     }
+  });
+
+  test('どのキーでも使える（X-API-Key ヘッダーでも）', async () => {
+    const second = await server.connect(secondTestApiKey);
+    assert.ok(Array.isArray((await server.call(second, 'list_items')).purposes));
+    await second.close();
+    const res = await fetch(server.url, {
+      method: 'POST',
+      headers: { 'x-api-key': testApiKey, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    assert.notEqual(res.status, 401);
   });
 
   test('不正なリクエストのパスでもサーバーが落ちない', async () => {

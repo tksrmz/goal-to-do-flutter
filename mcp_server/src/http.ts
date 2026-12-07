@@ -27,8 +27,8 @@ export function apiKeyOf(req: IncomingMessage): string | undefined {
   return typeof key === 'string' ? key.trim() : undefined;
 }
 
-/** HTTP サーバー。API キーを照合してから MCP のハンドラに渡す（DES-002 6章）。 */
-export function createApp(apiKey: string, deps: ToolDeps): Server {
+/** HTTP サーバー。API キー（どれか1つに一致すればよい）を照合してから MCP のハンドラに渡す（DES-002 6章）。 */
+export function createApp(apiKeys: readonly string[], deps: ToolDeps): Server {
   const mcp = toNodeHandler(createMcpHandler(() => createServer(deps)));
   return createHttpServer((req, res) => {
     // URL として解釈すると、`//[` のような不正な値で例外になりプロセスが落ちるので、文字列で比べる
@@ -38,7 +38,9 @@ export function createApp(apiKey: string, deps: ToolDeps): Server {
       return;
     }
     const given = apiKeyOf(req);
-    if (given === undefined || !sameSecret(given, apiKey)) {
+    // 一致したところで止めず、すべてのキーと比べる（どのキーで通ったかを時間で漏らさない）
+    const matched = given !== undefined && apiKeys.map((k) => sameSecret(given, k)).includes(true);
+    if (!matched) {
       res.writeHead(401, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: 'invalid_api_key' }));
       return;

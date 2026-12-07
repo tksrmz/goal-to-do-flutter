@@ -5,7 +5,7 @@ import { todayIn } from './tools.ts';
 
 const config = loadConfig();
 const session = new FirebaseSession(config);
-const app = createApp(config.apiKey, {
+const app = createApp(config.apiKeys, {
   store: () => session.repository(),
   today: todayIn(config.timeZone),
 });

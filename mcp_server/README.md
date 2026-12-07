@@ -25,6 +25,7 @@ firebase emulators:exec --only auth,firestore --project demo-goal-to-do "mise ex
 | 名前 | 内容 |
 |------|------|
 | `API_KEY` | Claude が送る API キー。43文字以上。Secret Manager から渡す |
+| `API_KEY_<名前>` | 追加の API キー（任意、例: `API_KEY_PHONE`）。`API_KEY` と同じ条件。`API_KEY` とどれか1つに一致すれば通す。名前は英大文字・数字・`_` |
 | `FIREBASE_UID` | データを読み書きする利用者の UID（Firebase コンソールの Authentication > Users の「ユーザー UID」） |
 | `FIREBASE_PROJECT_ID` | `goal-to-do-dev` |
 | `FIREBASE_WEB_API_KEY` | Web アプリの API キー（[lib/firebase_options_dev.dart](../lib/firebase_options_dev.dart) の `apiKey`。秘密ではない） |
@@ -84,7 +85,11 @@ gcloud run deploy goal-to-do-mcp --source mcp_server --region "$REGION" --projec
 - 初回は Artifact Registry のリポジトリ（`cloud-run-source-deploy`）を作るか聞かれるので、`Y` で答える
 - `--allow-unauthenticated` は、claude.ai から呼べるようにするため。API キーがなければサーバーが `401` を返す
 - 終わると URL（`https://goal-to-do-mcp-….run.app`）が表示される。キーなしで呼んで `401`（本文が `{"error":"invalid_api_key"}`）になれば動いている: `curl -i -X POST <URL>/mcp`
-- 2回目以降は同じコマンドでよい（環境変数とシークレットは前回の値が残る）
+- 2回目以降は、環境変数とシークレットを指定しなくてよい（前回の値が残る）。`--set-secrets` を付けると、追加したキー（`API_KEY_<名前>`）が外れるので付けない
+
+  ```sh
+  gcloud run deploy goal-to-do-mcp --source mcp_server --region "$REGION" --project "$PROJECT"
+  ```
 
 ## Claude への登録
 
@@ -102,7 +107,32 @@ gcloud run deploy goal-to-do-mcp --source mcp_server --region "$REGION" --projec
 mise exec -- node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" > mcp-api-key.txt
 gcloud secrets versions add goal-to-do-mcp-api-key --data-file mcp-api-key.txt --project "$PROJECT"
 gcloud run services update goal-to-do-mcp --region "$REGION" --project "$PROJECT" \
-  --set-secrets "API_KEY=goal-to-do-mcp-api-key:latest"
+  --update-secrets "API_KEY=goal-to-do-mcp-api-key:latest"
 ```
 
-そのあと claude.ai のコネクタのキーを貼り替え、`mcp-api-key.txt` を消す。
+そのあと claude.ai のコネクタのキーを貼り替え、`mcp-api-key.txt` を消す。追加したキーを取り替えるときは、シークレットの名前と環境変数の名前をそのキーのものにする。
+
+## キーを追加する
+
+今のキーを残したまま、別の用途（別のアカウントのコネクタ、手元からの動作確認など）のキーを発行する。用途ごとにシークレットと環境変数（`API_KEY_<名前>`）を分けるので、あとで1本だけ取り替えたり無効にしたりできる。`<name>` と `<NAME>` は用途を表す名前（例: `phone` と `PHONE`）に置き換える。
+
+```sh
+mise exec -- node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" > mcp-api-key.txt
+gcloud secrets create goal-to-do-mcp-api-key-<name> --data-file mcp-api-key.txt --project "$PROJECT"
+gcloud secrets add-iam-policy-binding goal-to-do-mcp-api-key-<name> \
+  --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor --project "$PROJECT"
+gcloud run services update goal-to-do-mcp --region "$REGION" --project "$PROJECT" \
+  --update-secrets "API_KEY_<NAME>=goal-to-do-mcp-api-key-<name>:latest"
+```
+
+そのあとキーを使う側（コネクタなど）に登録し、`mcp-api-key.txt` を消す。
+
+## キーを無効にする
+
+追加したキーを無効にするときは、環境変数を外してからシークレットを消す。`API_KEY` は外せない（キーが1つもないとサーバーが起動しない）ので、取り替える。
+
+```sh
+gcloud run services update goal-to-do-mcp --region "$REGION" --project "$PROJECT" \
+  --remove-secrets "API_KEY_<NAME>"
+gcloud secrets delete goal-to-do-mcp-api-key-<name> --project "$PROJECT"
+```
