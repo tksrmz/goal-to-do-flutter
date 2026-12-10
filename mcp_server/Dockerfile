@@ -1,6 +1,6 @@
 # Cloud Run 用のコンテナ（DES-002 7章）。Node のバージョンは mise.toml の node と合わせる。
 # Node は TypeScript の型を取り除いてそのまま実行するので、ビルドの手順はない。
-FROM node:24.19.0-slim
+FROM node:24.24.0-slim
 
 ENV NODE_ENV=production
 WORKDIR /app
