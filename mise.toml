@@ -1,5 +1,5 @@
 [tools]
-flutter = "3.50.2"
+flutter = "3.50.3"
 firebase = "15.35.0"
 # Firestore Emulator は Java 21 以上が必要
 java = "temurin-21"
