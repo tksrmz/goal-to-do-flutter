@@ -87,6 +87,11 @@ updates:
       prefix: "chore"
       include: "scope"
     open-pull-requests-limit: 5
+    ignore:
+      # 型定義の major は実行環境（Dockerfile の node:24）の Node の major に合わせる。
+      # Node を上げるときに手動で上げる
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     cooldown:
       default-days: 3
       semver-major-days: 7
